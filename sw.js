@@ -1,4 +1,4 @@
-const CACHE = "aporte-v2";
+const CACHE = "aporte-v3";
 const ARQUIVOS = ["./simulador.html", "./manifest.webmanifest", "./icone.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
