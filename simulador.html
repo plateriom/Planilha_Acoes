@@ -308,8 +308,8 @@
       .ring{position:relative;width:104px;height:104px;flex:none;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
       .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
       .ring .track{fill:none;stroke:rgba(255,255,255,.14);stroke-width:11}
-      .ring .arc-a{fill:none;stroke:url(#ringA);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1)}
-      .ring .arc-f{fill:none;stroke:url(#ringF);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1),stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
+      .ring .arc-a{fill:none;stroke:url(#gradA);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1)}
+      .ring .arc-f{fill:none;stroke:url(#gradF);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1),stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
       .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
       .ring-center b{font-size:1.18rem;font-weight:800;letter-spacing:-.03em;line-height:1}
       .ring-center span{font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(238,247,241,.62);margin-top:3px}
@@ -378,7 +378,7 @@
           <div class="split-bar" aria-hidden="true"><i class="sb-a" id="splitBarA" style="width:67%"></i><i class="sb-f" id="splitBarF" style="width:33%"></i></div>
           <div class="ring-wrap" aria-hidden="true">
             <div class="ring">
-              <svg viewBox="0 0 120 120"><defs><linearGradient id="ringA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35cf7c"/><stop offset="1" stop-color="#0e8a4d"/></linearGradient><linearGradient id="ringF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc4ee"/><stop offset="1" stop-color="#35618f"/></linearGradient></defs>
+              <svg viewBox="0 0 120 120"><defs><linearGradient id="gradA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35cf7c"/><stop offset="1" stop-color="#0e8a4d"/></linearGradient><linearGradient id="gradF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc4ee"/><stop offset="1" stop-color="#35618f"/></linearGradient></defs>
               <circle class="track" cx="60" cy="60" r="50"/>
               <circle class="arc-f" id="ringF" cx="60" cy="60" r="50" stroke-dasharray="0 314.16"/>
               <circle class="arc-a" id="ringA" cx="60" cy="60" r="50" stroke-dasharray="0 314.16"/></svg>

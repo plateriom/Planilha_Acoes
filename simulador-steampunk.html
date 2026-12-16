@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#07281a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Aporte" />
+    <link rel="icon" href="icone.svg" />
+    <link rel="apple-touch-icon" href="icone.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Simulador de Aporte — Steampunk (teste)</title>
+    <style>
+      :root{
+        --bg:#f5f6f5;
+        --surface:#ffffff;
+        --surface2:#eef1ee;
+        --surface3:#e0e6e1;
+        --ink:#101613;
+        --ink2:#4c5a50;
+        --ink3:#7d8b80;
+        --line:#dde3dd;
+        --accent:#0b7a43;
+        --accent-press:#065c31;
+        --accent-ink:#076b36;
+        --accent-soft:#e2f3e8;
+        --fii:#35618f;
+        --fii-ink:#2a5380;
+        --fii-soft:#e6eef7;
+        --gold:#96690d;
+        --gold-soft:#f8efdb;
+        --danger:#b3261e;
+        --danger-soft:#fbeae8;
+        --on-accent:#ffffff;
+        --shadow:0 1px 2px rgba(16,22,19,.04),0 12px 32px -20px rgba(16,22,19,.22);
+        --shadow-sm:0 1px 2px rgba(16,22,19,.08);
+        --radius:20px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0a0d0b;
+          --surface:#141916;
+          --surface2:#1d2420;
+          --surface3:#2a332d;
+          --ink:#eef3ef;
+          --ink2:#a9bbae;
+          --ink3:#7e8f83;
+          --line:#263028;
+          --accent:#35cf7c;
+          --accent-press:#27b367;
+          --accent-ink:#5ce394;
+          --accent-soft:#122b1c;
+          --fii:#84aedd;
+          --fii-ink:#a9cbf0;
+          --fii-soft:#182a40;
+          --gold:#e3b34e;
+          --gold-soft:#33290f;
+          --danger:#ff8a80;
+          --danger-soft:#3a1d1a;
+          --on-accent:#07130c;
+          --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px -20px rgba(0,0,0,.65);
+          --shadow-sm:0 1px 2px rgba(0,0,0,.4);
+        }
+      }
+      *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+        background:var(--bg);
+        color:var(--ink);
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        min-height:100vh;
+        -webkit-font-smoothing:antialiased;
+        text-rendering:optimizeLegibility;
+      }
+      .num{font-variant-numeric:tabular-nums lining-nums}
+      button,input{touch-action:manipulation;font:inherit;color:inherit}
+      button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+      .wrap{max-width:620px;margin:0 auto;padding:20px 16px 40px}
+      @media(min-width:720px){.wrap{padding:32px 24px 56px}}
+
+      /* ---------- Header ---------- */
+      header.top{padding:4px 2px 16px}
+      header.top h1{font-size:1.3rem;line-height:1.15;letter-spacing:-.02em;margin:0;font-weight:700}
+      .statusbar{display:flex;align-items:center;gap:8px;margin-top:10px}
+      .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+      .dot.stale{background:var(--gold)}
+      .dot.err{background:var(--danger)}
+      .status-text{font-size:.76rem;color:var(--ink2);line-height:1.4;flex:1 1 auto;min-width:0}
+      .status-text strong{color:var(--ink);font-weight:600}
+      .refresh-btn{
+        display:inline-flex;align-items:center;gap:6px;flex:none;
+        min-height:36px;padding:7px 13px;
+        border-radius:999px;border:1px solid var(--line);
+        background:var(--surface);color:var(--ink);
+        font-weight:600;font-size:.78rem;cursor:pointer;
+        transition:transform .12s ease,background .12s ease;
+      }
+      .refresh-btn:active{transform:scale(.96);background:var(--surface2)}
+      .refresh-btn[disabled]{opacity:.55;cursor:wait}
+      .refresh-btn svg{width:14px;height:14px;flex:none}
+      .refresh-btn.spinning svg{animation:spin .8s linear infinite}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion: reduce){.refresh-btn.spinning svg{animation:none}.refresh-btn{transition:none}}
+
+      .banner{display:none;margin:0 0 12px;padding:11px 13px;border-radius:12px;font-size:.8rem;line-height:1.5}
+      .banner.show{display:block}
+      .banner.warn{background:var(--gold-soft);color:var(--ink)}
+      .banner.err{background:var(--danger-soft);color:var(--ink)}
+
+      /* ---------- Painel principal ---------- */
+      .panel{
+        background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:20px 18px 18px;margin-bottom:26px;
+      }
+      .field-label{font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3);margin:0 0 4px}
+      .amount-row{display:flex;align-items:baseline;gap:5px;border-bottom:1.5px solid var(--line);padding-bottom:7px;transition:border-color .15s ease}
+      .amount-row:focus-within{border-bottom-color:var(--accent)}
+      .amount-row .prefix{font-size:1rem;font-weight:600;color:var(--ink3)}
+      #totalInput{
+        flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
+        font-variant-numeric:tabular-nums lining-nums;
+        font-size:1.55rem;font-weight:650;letter-spacing:-.02em;
+        padding:2px 0;outline:none;min-height:44px;border-radius:6px;
+      }
+      #totalInput::placeholder{color:var(--ink3)}
+
+      .chips{display:flex;gap:2px;margin-top:14px;background:var(--surface2);border-radius:12px;padding:3px}
+      .chip{
+        flex:1;min-width:0;min-height:38px;padding:6px 2px;border-radius:9px;
+        border:0;background:transparent;color:var(--ink2);
+        font-weight:600;font-size:.8rem;cursor:pointer;white-space:nowrap;
+        transition:background .15s ease,color .15s ease;
+      }
+      .chip.active{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:var(--shadow-sm)}
+      .chip:active{transform:scale(.98)}
+
+      .split-block{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+      input[type="range"]{
+        -webkit-appearance:none;appearance:none;
+        width:100%;height:32px;margin:6px 0 0;background:transparent;cursor:pointer;--p:67%;
+      }
+      input[type="range"]::-webkit-slider-runnable-track{
+        height:5px;border-radius:99px;
+        background:linear-gradient(90deg,var(--accent) var(--p),var(--surface3) var(--p));
+      }
+      input[type="range"]::-webkit-slider-thumb{
+        -webkit-appearance:none;appearance:none;
+        width:26px;height:26px;border-radius:50%;margin-top:-10.5px;
+        background:#fff;border:.5px solid rgba(16,22,19,.12);
+        box-shadow:0 2px 8px rgba(16,22,19,.22),0 0 1px rgba(16,22,19,.12);
+      }
+      input[type="range"]::-moz-range-track{height:5px;border-radius:99px;background:var(--surface3)}
+      input[type="range"]::-moz-range-progress{height:5px;border-radius:99px;background:var(--accent)}
+      input[type="range"]::-moz-range-thumb{
+        width:26px;height:26px;border-radius:50%;
+        background:#fff;border:.5px solid rgba(16,22,19,.12);
+        box-shadow:0 2px 8px rgba(16,22,19,.22),0 0 1px rgba(16,22,19,.12);
+      }
+      .split-bar{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--surface3);margin-top:4px}
+      .split-bar i{display:block;height:100%;transition:width .25s ease}
+      .split-bar .sb-a{background:var(--accent)}
+      .split-bar .sb-f{background:var(--fii)}
+      @media (prefers-reduced-motion: reduce){.split-bar i{transition:none}}
+      .split-grid{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
+      .split-cell{min-width:0;padding-right:14px}
+      .split-cell + .split-cell{border-left:1px solid var(--line);padding-left:14px;padding-right:0}
+      .split-cell .sc-label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+      .split-cell .sc-name{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600;color:var(--ink2);min-width:0}
+      .split-cell .sc-name::before{content:"";width:7px;height:7px;border-radius:2.5px;background:var(--accent);flex:none}
+      .split-cell.fii-cell .sc-name::before{background:var(--fii)}
+      .split-cell .sc-value{margin-top:8px;font-size:1.02rem;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
+      .pct-wrap{display:inline-flex;align-items:center;gap:1px;flex:none}
+      .pct-input{
+        width:50px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);
+        font-weight:700;font-size:.85rem;text-align:right;padding:5px 6px;min-height:34px;
+        font-variant-numeric:tabular-nums;
+        -moz-appearance:textfield;appearance:textfield;
+      }
+      .pct-input::-webkit-outer-spin-button,.pct-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+      .pct-sym{font-weight:600;color:var(--ink3);font-size:.8rem}
+
+      /* ---------- Listas de ativos ---------- */
+      section.class-block{margin-bottom:26px}
+      .class-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px 9px}
+      .class-head .c-title{min-width:0}
+      .class-head h2{margin:0;font-size:.95rem;letter-spacing:-.01em;font-weight:700;display:inline}
+      .class-head .c-meta{font-size:.76rem;color:var(--ink3);margin-left:8px;white-space:nowrap}
+      .class-head .c-total{flex:none;text-align:right}
+      .class-head .c-total .t-value{font-size:.98rem;font-weight:650;letter-spacing:-.01em}
+      .rows{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+      .asset{position:relative}
+      .asset + .asset::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
+      .asset-head{
+        display:flex;align-items:center;gap:10px;width:100%;
+        padding:13px 16px;background:none;border:0;cursor:pointer;text-align:left;
+      }
+      .asset-head:active{background:var(--surface2)}
+      .ticker{font-weight:700;font-size:.92rem;letter-spacing:-.01em;flex:1;min-width:0;overflow-wrap:anywhere}
+      .a-value{text-align:right;flex:none}
+      .a-value .v-amount{font-size:.95rem;font-weight:650;white-space:nowrap;letter-spacing:-.01em}
+      .a-value .v-share{display:block;font-size:.72rem;color:var(--ink3);margin-top:1px;white-space:nowrap}
+      .chev{width:15px;height:15px;flex:none;color:var(--ink3);transition:transform .18s ease}
+      .asset-head[aria-expanded="true"] .chev{transform:rotate(180deg)}
+      @media (prefers-reduced-motion: reduce){.chev{transition:none}}
+      .asset-detail{padding:2px 16px 15px}
+      .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+      .detail-grid .d-item{min-width:0}
+      .detail-grid .d-label{font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink3)}
+      .detail-grid .d-value{margin-top:2px;font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+      .detail-grid .d-value .up{color:var(--accent-ink);font-weight:700}
+      section.fiis .detail-grid .d-value .up{color:var(--fii-ink)}
+      .score-pill{
+        display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;
+        background:var(--accent-soft);color:var(--accent-ink);font-size:.82rem;font-weight:700;
+      }
+      section.fiis .score-pill{background:var(--fii-soft);color:var(--fii-ink)}
+      .bar{height:4px;border-radius:99px;background:var(--surface3);overflow:hidden;margin-top:12px}
+      .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+      section.fiis .bar i{background:var(--fii)}
+      .class-note{padding:9px 4px 0;font-size:.74rem;color:var(--ink3);line-height:1.5}
+
+      .empty-note{
+        background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);
+        padding:16px;color:var(--ink2);font-size:.84rem;line-height:1.55;
+      }
+      .skeleton{padding:22px 16px;color:var(--ink2);font-size:.84rem;text-align:center;animation:pulse 1.6s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+      @media (prefers-reduced-motion: reduce){.skeleton{animation:none}}
+
+      /* ---------- Abas de informação ---------- */
+      .info{margin-top:6px}
+      .tabs{display:flex;gap:2px;background:var(--surface2);border-radius:12px;padding:3px}
+      .tab{
+        flex:1;min-width:0;min-height:38px;padding:6px 4px;border-radius:9px;border:0;
+        background:transparent;color:var(--ink2);font-weight:600;font-size:.82rem;cursor:pointer;white-space:nowrap;
+        transition:background .15s ease,color .15s ease;
+      }
+      .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:var(--shadow-sm)}
+      .tab-panel{padding:16px 4px 0;font-size:.84rem;line-height:1.65;color:var(--ink2)}
+      .tab-panel[hidden]{display:none}
+      .tab-panel strong{color:var(--ink);font-weight:650}
+      .tab-panel p{margin:0 0 10px}
+      .tab-panel p:last-child{margin-bottom:0}
+      .tab-panel a{color:var(--accent-ink);font-weight:650;display:inline-block;padding:4px 0;min-height:32px}
+      .tab-panel .num{color:var(--ink)}
+
+      /* ---------- Visual premium ---------- */
+      body{background:
+        radial-gradient(120% 60% at 50% -10%, rgba(11,122,67,.20), transparent 60%),
+        radial-gradient(90% 50% at 110% 0%, rgba(227,179,78,.14), transparent 55%),
+        var(--bg)}
+      header.top{padding:10px 2px 18px}
+      .brand{display:flex;align-items:center;gap:12px}
+      .brand-mark{width:44px;height:44px;flex:none;border-radius:13px;box-shadow:0 10px 24px -10px rgba(6,60,35,.55), inset 0 1px 0 rgba(255,255,255,.25)}
+      header.top h1{font-size:1.42rem;font-weight:800;letter-spacing:-.03em}
+      .brand-sub{font-size:.74rem;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+      .statusbar{margin-top:14px;background:color-mix(in srgb, var(--surface) 72%, transparent);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 13px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+      .dot{box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent)}
+      .refresh-btn{border:0;background:linear-gradient(180deg,#0e8a4d,#0a6b3b);color:#fff;box-shadow:0 6px 16px -8px rgba(10,107,59,.8), inset 0 1px 0 rgba(255,255,255,.3)}
+      .panel{position:relative;overflow:hidden;border:0;color:#eef7f1;
+        background:
+          radial-gradient(130% 120% at 100% -20%, rgba(227,179,78,.28), transparent 55%),
+          radial-gradient(120% 140% at -10% 110%, rgba(53,207,124,.30), transparent 55%),
+          linear-gradient(150deg,#0d3b26 0%,#07281a 55%,#04170f 100%);
+        box-shadow:0 24px 48px -24px rgba(4,40,24,.65), inset 0 1px 0 rgba(255,255,255,.14);
+        border-radius:26px;padding:22px 20px 20px}
+      .panel::after{content:"";position:absolute;inset:auto -30% -70% 30%;height:70%;background:radial-gradient(50% 50% at 50% 50%,rgba(255,209,102,.20),transparent 70%);pointer-events:none}
+      .panel .field-label{color:rgba(238,247,241,.62)}
+      .amount-row{border-bottom-color:rgba(255,255,255,.22)}
+      .amount-row:focus-within{border-bottom-color:#ffd166}
+      .amount-row .prefix{color:#ffd166}
+      #totalInput{color:#fff;font-size:1.9rem;font-weight:750}
+      #totalInput::placeholder{color:rgba(238,247,241,.4)}
+      .chips{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.10);border-radius:14px;backdrop-filter:blur(8px)}
+      .chip{color:rgba(238,247,241,.72);border-radius:11px}
+      .chip.active{background:linear-gradient(180deg,#ffffff,#e8f3ec);color:#07281a;box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+      .split-block{border-top-color:rgba(255,255,255,.14)}
+      input[type="range"]::-webkit-slider-runnable-track{height:7px;background:linear-gradient(90deg,#35cf7c var(--p),rgba(255,255,255,.18) var(--p))}
+      input[type="range"]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-10.5px;background:radial-gradient(circle at 35% 30%,#fff,#dfe9e2);box-shadow:0 4px 14px rgba(0,0,0,.45),0 0 0 5px rgba(53,207,124,.25)}
+      .split-bar{height:8px;background:rgba(255,255,255,.14)}
+      .split-bar .sb-a{background:linear-gradient(90deg,#1fae62,#35cf7c)}
+      .split-bar .sb-f{background:linear-gradient(90deg,#5b93cf,#9cc4ee)}
+      .split-cell + .split-cell{border-left-color:rgba(255,255,255,.14)}
+      .split-cell .sc-name{color:rgba(238,247,241,.78)}
+      .split-cell .sc-value{color:#fff;font-size:1.12rem}
+      .pct-input{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18);color:#fff}
+      .pct-sym{color:rgba(238,247,241,.6)}
+      .class-head h2{font-size:1rem;font-weight:800;letter-spacing:-.02em}
+      .class-head .c-total .t-value{font-size:1.05rem;font-weight:750}
+      .rows{border-radius:22px;box-shadow:0 18px 36px -26px rgba(10,30,18,.45)}
+      .asset-head{padding:14px 16px}
+      .ticker{display:inline-flex;align-items:center;gap:8px}
+      .ticker::before{content:"";width:8px;height:8px;border-radius:3px;background:linear-gradient(135deg,#35cf7c,#0a6b3b);box-shadow:0 3px 8px -3px rgba(10,107,59,.8);flex:none}
+      section.fiis .ticker::before{background:linear-gradient(135deg,#9cc4ee,#35618f);box-shadow:0 3px 8px -3px rgba(53,97,143,.8)}
+      .a-value .v-amount{font-size:1rem;font-weight:750}
+      .bar{height:5px}
+      .bar i{background:linear-gradient(90deg,#1fae62,#35cf7c)}
+      section.fiis .bar i{background:linear-gradient(90deg,#5b93cf,#9cc4ee)}
+      .tabs{border-radius:14px}
+      .tab{border-radius:11px}
+
+      .ring-wrap{display:flex;align-items:center;gap:18px;margin-top:18px}
+      .ring{position:relative;width:104px;height:104px;flex:none;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
+      .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+      .ring .track{fill:none;stroke:rgba(255,255,255,.14);stroke-width:11}
+      .ring .arc-a{fill:none;stroke:url(#gradA);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1)}
+      .ring .arc-f{fill:none;stroke:url(#gradF);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1),stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
+      .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+      .ring-center b{font-size:1.18rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+      .ring-center span{font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(238,247,241,.62);margin-top:3px}
+      .ring-legend{flex:1;min-width:0;display:grid;gap:10px}
+      .ring-legend div{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:650;color:rgba(238,247,241,.85)}
+      .ring-legend i{width:10px;height:10px;border-radius:3.5px;flex:none}
+      .ring-legend .lg-a{background:linear-gradient(135deg,#35cf7c,#0a6b3b)}
+      .ring-legend .lg-f{background:linear-gradient(135deg,#9cc4ee,#35618f)}
+      .ring-legend b{margin-left:auto;color:#fff;font-variant-numeric:tabular-nums}
+      @media (prefers-reduced-motion: reduce){.ring .arc-a,.ring .arc-f{transition:none}}
+
+      /* Anel responsivo */
+      .ring-wrap{gap:clamp(12px,4vw,20px);max-width:100%}
+      .ring{width:clamp(82px,27vw,118px);height:auto;aspect-ratio:1/1}
+      .ring svg{display:block}
+      .ring-center b{font-size:clamp(.98rem,4.6vw,1.22rem)}
+      .ring-legend{min-width:0}
+      .ring-legend div{font-size:clamp(.74rem,3.4vw,.82rem);white-space:nowrap}
+      @media (max-width:360px){
+        .panel{padding:18px 15px 16px}
+        .ring-wrap{gap:12px}
+        .ring{width:78px}
+        .split-cell{padding-right:10px}
+        .split-cell + .split-cell{padding-left:10px}
+        .split-cell .sc-value{font-size:.98rem}
+        #totalInput{font-size:1.62rem}
+      }
+
+      /* ---------- STEAMPUNK (versão de teste) ---------- */
+      body{background:
+        radial-gradient(100% 55% at 50% -10%, rgba(184,115,51,.35), transparent 60%),
+        repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 2px, transparent 2px 7px),
+        linear-gradient(180deg,#241a12,#17100b 60%,#100a06);
+        color:#f3e2c7;font-family:Georgia,"Times New Roman",serif}
+      header.top h1{font-family:Georgia,serif;letter-spacing:.01em;color:#f7e7c8;text-shadow:0 2px 0 #000,0 0 22px rgba(255,170,60,.35)}
+      .brand-sub{color:#c99b5f}
+      .brand-mark{border-radius:50%;border:3px solid #b87333;box-shadow:0 0 0 3px #3a2413,0 14px 28px -12px #000}
+      .statusbar{background:linear-gradient(180deg,#3a2a1a,#241809);border:1px solid #8a5a2b;color:#f3e2c7}
+      .status-text{color:#e8cf9f}.status-text strong{color:#ffe9b8}
+      .refresh-btn{background:radial-gradient(circle at 35% 30%,#ffd98a,#b87333 55%,#6e3f16);color:#241505;border:1px solid #e0aa5e;font-family:Georgia,serif}
+      .panel{border:2px solid #8a5a2b;border-radius:18px;color:#f7e7c8;
+        background:
+          radial-gradient(circle at 12px 12px,#e0aa5e 3px,#5a3714 4px,transparent 5px),
+          radial-gradient(circle at calc(100% - 12px) 12px,#e0aa5e 3px,#5a3714 4px,transparent 5px),
+          radial-gradient(circle at 12px calc(100% - 12px),#e0aa5e 3px,#5a3714 4px,transparent 5px),
+          radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#e0aa5e 3px,#5a3714 4px,transparent 5px),
+          radial-gradient(120% 120% at 100% -20%,rgba(255,170,60,.30),transparent 55%),
+          linear-gradient(155deg,#4a3018,#2b1c0e 55%,#1a1007);
+        box-shadow:0 28px 52px -24px #000,inset 0 1px 0 rgba(255,217,138,.45),inset 0 0 0 6px rgba(0,0,0,.22)}
+      .panel .field-label{color:#d8b078}
+      .amount-row{border-bottom:2px solid #8a5a2b}
+      .amount-row .prefix{color:#ffd98a}
+      #totalInput{color:#fff3d6;text-shadow:0 0 18px rgba(255,170,60,.45)}
+      .chips{background:rgba(0,0,0,.35);border:1px solid #8a5a2b}
+      .chip{color:#e8cf9f;font-family:Georgia,serif}
+      .chip.active{background:radial-gradient(circle at 50% 0%,#ffe9b8,#c98a3d);color:#2b1a05}
+      .split-block{border-top:1px solid #8a5a2b}
+      input[type="range"]::-webkit-slider-runnable-track{background:linear-gradient(90deg,#e0aa5e var(--p),#3a2413 var(--p));height:9px;border:1px solid #8a5a2b}
+      input[type="range"]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#ffe9b8,#b87333 60%,#5a3714);border:2px solid #e0aa5e;box-shadow:0 4px 14px #000}
+      .split-bar{background:#1a1007;border:1px solid #8a5a2b}
+      .split-bar .sb-a{background:linear-gradient(90deg,#8a5a2b,#ffd98a)}
+      .split-bar .sb-f{background:linear-gradient(90deg,#4a5a66,#a8c4d4)}
+      .ring{filter:drop-shadow(0 16px 26px rgba(0,0,0,.8))}
+      .ring .track{stroke:#3a2413}
+      .ring-center b{color:#ffe9b8;text-shadow:0 0 16px rgba(255,170,60,.6)}
+      .ring-center span{color:#d8b078}
+      .ring-legend div{color:#e8cf9f}
+      .split-cell .sc-name{color:#e8cf9f}
+      .split-cell .sc-value{color:#fff3d6}
+      .pct-input{background:rgba(0,0,0,.4);border-color:#8a5a2b;color:#ffe9b8}
+      .class-head h2{color:#f7e7c8;font-family:Georgia,serif}
+      .class-head .c-meta{color:#c99b5f}
+      .class-head .c-total .t-value{color:#ffe9b8}
+      .rows{background:linear-gradient(180deg,#2e2013,#1d130a);border:1px solid #8a5a2b;box-shadow:0 22px 40px -26px #000,inset 0 1px 0 rgba(255,217,138,.3)}
+      .asset + .asset::before{background:#5a3d1e}
+      .ticker{color:#f7e7c8}
+      .ticker::before{background:radial-gradient(circle at 35% 30%,#ffe9b8,#b87333);border-radius:50%}
+      .a-value .v-amount{color:#ffe9b8}
+      .a-value .v-share{color:#c99b5f}
+      .detail-grid .d-label{color:#c99b5f}
+      .detail-grid .d-value{color:#f3e2c7}
+      .score-pill{background:#3a2413;color:#ffd98a;border:1px solid #8a5a2b}
+      .bar{background:#1a1007}
+      .bar i{background:linear-gradient(90deg,#8a5a2b,#ffd98a)}
+      .tabs{background:#241809;border:1px solid #8a5a2b}
+      .tab{color:#e8cf9f;font-family:Georgia,serif}
+      .tab[aria-selected="true"]{background:radial-gradient(circle at 50% 0%,#ffe9b8,#c98a3d);color:#2b1a05}
+      .tab-panel{color:#e8cf9f}
+      .tab-panel strong{color:#ffe9b8}
+      .class-note{color:#c99b5f}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e8a4d"/><stop offset="1" stop-color="#04170f"/></linearGradient><linearGradient id="gd1" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e3b34e"/><stop offset="1" stop-color="#ffe3a3"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg1)"/><g fill="#ffffff" opacity=".92"><rect x="92" y="297" width="72" height="113" rx="14"/><rect x="198" y="226" width="72" height="184" rx="14"/><rect x="304" y="144" width="72" height="266" rx="14"/></g><polyline points="92,256 256,164 420,72" fill="none" stroke="url(#gd1)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><h1>Simulador de Aporte</h1><div class="brand-sub">Edição Steampunk · Teste</div></div>
+        </div>
+        <div class="statusbar">
+          <span class="dot" id="statusDot" aria-hidden="true"></span>
+          <span class="status-text" id="statusText">Carregando dados da planilha…</span>
+          <button type="button" class="refresh-btn" id="refreshBtn" aria-label="Atualizar dados">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            Atualizar
+          </button>
+        </div>
+      </header>
+
+      <div class="banner" id="banner" role="status"></div>
+
+      <div class="panel"><svg aria-hidden="true" style="position:absolute;right:-34px;top:-34px;width:150px;height:150px;opacity:.20;pointer-events:none" viewBox="0 0 100 100"><g fill="#e0aa5e"><path d="M50 6l5 12 12-6 2 13 13-1-4 13 12 5-9 10 9 10-12 5 4 13-13-1-2 13-12-6-5 12-5-12-12 6-2-13-13 1 4-13-12-5 9-10-9-10 12-5-4-13 13 1 2-13 12 6z"/><circle cx="50" cy="50" r="17" fill="#2b1c0e"/><circle cx="50" cy="50" r="8"/></g></svg>
+        <p class="field-label" id="totalLabel">Valor total do aporte</p>
+        <div class="amount-row">
+          <span class="prefix" aria-hidden="true">R$</span>
+          <input id="totalInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+                 value="3.000" aria-labelledby="totalLabel" placeholder="0" />
+        </div>
+        <div class="chips" role="group" aria-label="Atalhos de valor">
+          <button type="button" class="chip" data-value="1000">R$ 1 mil</button>
+          <button type="button" class="chip active" data-value="3000">R$ 3 mil</button>
+          <button type="button" class="chip" data-value="5000">R$ 5 mil</button>
+          <button type="button" class="chip" data-value="10000">R$ 10 mil</button>
+        </div>
+
+        <div class="split-block">
+          <p class="field-label" style="margin:0">Divisão do aporte</p>
+          <input type="range" id="splitRange" min="0" max="100" step="1" value="67" aria-label="Percentual em ações" />
+          <div class="split-bar" aria-hidden="true"><i class="sb-a" id="splitBarA" style="width:67%"></i><i class="sb-f" id="splitBarF" style="width:33%"></i></div>
+          <div class="ring-wrap" aria-hidden="true">
+            <div class="ring">
+              <svg viewBox="0 0 120 120"><defs><linearGradient id="gradA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35cf7c"/><stop offset="1" stop-color="#0e8a4d"/></linearGradient><linearGradient id="gradF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc4ee"/><stop offset="1" stop-color="#35618f"/></linearGradient></defs>
+              <circle class="track" cx="60" cy="60" r="50"/>
+              <circle class="arc-f" id="ringF" cx="60" cy="60" r="50" stroke-dasharray="0 314.16"/>
+              <circle class="arc-a" id="ringA" cx="60" cy="60" r="50" stroke-dasharray="0 314.16"/></svg>
+              <div class="ring-center"><b id="ringPct">67%</b><span>ações</span></div>
+            </div>
+            <div class="ring-legend">
+              <div><i class="lg-a"></i>Ações<b id="lgAcoes">67%</b></div>
+              <div><i class="lg-f"></i>FIIs<b id="lgFiis">33%</b></div>
+            </div>
+          </div>
+          <div class="split-grid">
+            <div class="split-cell">
+              <div class="sc-label">
+                <span class="sc-name">Ações</span>
+                <span class="pct-wrap"><input class="pct-input" id="pctAcoes" type="number" min="0" max="100" step="1" value="67" aria-label="Percentual em ações" /><span class="pct-sym">%</span></span>
+              </div>
+              <div class="sc-value num" id="amtAcoes">R$ 2.000,00</div>
+            </div>
+            <div class="split-cell fii-cell">
+              <div class="sc-label">
+                <span class="sc-name">FIIs</span>
+                <span class="pct-wrap"><input class="pct-input" id="pctFiis" type="number" min="0" max="100" step="1" value="33" aria-label="Percentual em FIIs" /><span class="pct-sym">%</span></span>
+              </div>
+              <div class="sc-value num" id="amtFiis">R$ 1.000,00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <main id="results" aria-live="polite">
+        <div class="rows"><div class="skeleton">Buscando os dados mais recentes da planilha…</div></div>
+      </main>
+
+      <section class="info" aria-label="Informações">
+        <div class="tabs" role="tablist" aria-label="Informações sobre o simulador">
+          <button type="button" class="tab" role="tab" id="tab-como" aria-controls="panel-como" aria-selected="true">Como funciona</button>
+          <button type="button" class="tab" role="tab" id="tab-dados" aria-controls="panel-dados" aria-selected="false">Dados e fonte</button>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="panel-como" aria-labelledby="tab-como">
+          <p>Entram na distribuição só os ativos com sinal <strong>BAGATELA</strong> na planilha. O peso de cada um é
+          <span class="num">GAP × score</span>, normalizado dentro da classe — a mesma conta das abas AÇÕES e FIIs da Calculadora de aporte.</p>
+          <p>Toque em um ativo na lista para ver score, preço atual, preço-teto e o potencial até o teto.</p>
+        </div>
+        <div class="tab-panel" role="tabpanel" id="panel-dados" aria-labelledby="tab-dados" hidden>
+          <p>Fonte: planilha <strong>Calculadora de aporte</strong> (aba App_Simulador), lida direto do Google Sheets a cada abertura.
+          Preço e preço-teto são a referência da planilha no momento da busca e podem mudar ao longo do dia.</p>
+          <p>A página busca os dados de novo sempre que volta ao primeiro plano. Alterações recém-feitas na planilha podem levar
+          alguns minutos para aparecer — é o tempo de atualização do Google.</p>
+          <p><a href="https://docs.google.com/spreadsheets/d/1saHSvkcUV7FUbYaJWJUtC6LBH2svMBOs-5kd8TMGpFU/gviz/tq?tqx=out:csv&amp;sheet=App_Simulador" target="_blank" rel="noopener">Ver os dados da planilha (CSV)</a></p>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function(){
+        "use strict";
+
+        /* Fonte principal: leitura direta da aba via gviz (reflete a planilha
+           na hora). Fonte alternativa: o CSV publicado na web, usado se a
+           principal falhar. */
+        var CSV_PRIMARY = "https://docs.google.com/spreadsheets/d/1saHSvkcUV7FUbYaJWJUtC6LBH2svMBOs-5kd8TMGpFU/gviz/tq?tqx=out:csv&sheet=App_Simulador";
+        var CSV_PUBLISHED = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTKSpdFBgfYtQ0xwqQLxE_0mAmWknPzXFUlaw4YfjlcwRK_nYANJZJkhsJwM1b3-RuRxKTCrtjmfhJ6/pub?gid=1430106995&single=true&output=csv";
+
+        /* Cópia de reserva com os valores do CSV conferidos em 08/12/2026,
+           usada apenas se as duas buscas ao vivo falharem e ainda não houver
+           dados nesta sessão. */
+        var FALLBACK = [
+          {tipo:"AÇÕES",ticker:"BBSE3",score:91,sinal:"BAGATELA",gap:0.0153,preco:35.8,preco_teto:76.254},
+          {tipo:"AÇÕES",ticker:"PETR4",score:92,sinal:"BAGATELA",gap:0.0153,preco:40.53,preco_teto:77.34475},
+          {tipo:"AÇÕES",ticker:"CMIG4",score:81,sinal:"BAGATELA",gap:0.0153,preco:11.15,preco_teto:18.75058333},
+          {tipo:"AÇÕES",ticker:"CXSE3",score:84,sinal:"BAGATELA",gap:0.0153,preco:18.91,preco_teto:23.0702},
+          {tipo:"AÇÕES",ticker:"PSSA3",score:83,sinal:"BAGATELA",gap:0.0153,preco:42.19,preco_teto:50.34673333},
+          {tipo:"AÇÕES",ticker:"ITSA4",score:81,sinal:"BAGATELA",gap:0.0153,preco:12.9,preco_teto:18.7695},
+          {tipo:"AÇÕES",ticker:"ABCB4",score:81,sinal:"BAGATELA",gap:0.0153,preco:23.2,preco_teto:44.62133333},
+          {tipo:"AÇÕES",ticker:"WIZC3",score:91,sinal:"BAGATELA",gap:0.0153,preco:6.62,preco_teto:10.56993333},
+          {tipo:"FIIs",ticker:"KNCA11",score:92,sinal:"BAGATELA",gap:0.0181,preco:84.03,preco_teto:123.6},
+          {tipo:"FIIs",ticker:"VGIA11",score:86,sinal:"BAGATELA",gap:0.0181,preco:8.26,preco_teto:15.9},
+          {tipo:"FIIs",ticker:"BRCR11",score:92,sinal:"BAGATELA",gap:0.0181,preco:39.18,preco_teto:49.2},
+          {tipo:"FIIs",ticker:"XPLG11",score:92,sinal:"BAGATELA",gap:0.0181,preco:88.36,preco_teto:98.4},
+          {tipo:"FIIs",ticker:"CPTS11",score:92,sinal:"BAGATELA",gap:0.0181,preco:6.82,preco_teto:10.8}
+        ];
+        var FALLBACK_DATE = new Date(2026, 11, 8, 15, 42);
+
+        var state = {
+          rows: null,          // todos os ativos carregados
+          fetchedAt: null,     // Date da última busca bem-sucedida
+          lastAttempt: 0,      // epoch ms da última tentativa de busca
+          loading: false,
+          usingFallback: false,
+          total: 3000,
+          pctAcoes: 67
+        };
+
+        var els = {
+          totalInput: document.getElementById("totalInput"),
+          splitRange: document.getElementById("splitRange"),
+          pctAcoes: document.getElementById("pctAcoes"),
+          pctFiis: document.getElementById("pctFiis"),
+          amtAcoes: document.getElementById("amtAcoes"),
+          amtFiis: document.getElementById("amtFiis"),
+          results: document.getElementById("results"),
+          statusDot: document.getElementById("statusDot"),
+          statusText: document.getElementById("statusText"),
+          banner: document.getElementById("banner"),
+          refreshBtn: document.getElementById("refreshBtn"),
+          splitBarA: document.getElementById("splitBarA"),
+          splitBarF: document.getElementById("splitBarF"),
+          chips: Array.prototype.slice.call(document.querySelectorAll(".chip"))
+        };
+
+        var brl = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
+        var pctFmt = new Intl.NumberFormat("pt-BR", {minimumFractionDigits:1, maximumFractionDigits:1});
+
+        function fmtBRL(v){ return brl.format(Math.round(v*100)/100); }
+        function fmtPrice(v){
+          if (v === null || v === undefined || isNaN(v)) return "—";
+          return brl.format(v);
+        }
+        function fmtWhen(d){
+          return d.toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit"}) +
+            " às " + d.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+        }
+
+        /* ---------- Parsing ---------- */
+
+        // Converte número pt-BR ("1.234,56", "0,0153", "R$ 115,00") para float.
+        // "#N/A", vazio ou inválido -> null.
+        function parseBR(raw){
+          if (raw === null || raw === undefined) return null;
+          var s = String(raw).trim().replace(/R\$\s*/gi, "").replace(/\s+/g, "");
+          if (!s || s === "#N/A" || s === "#DIV/0!" || s === "-") return null;
+          if (s.indexOf(",") !== -1){
+            s = s.replace(/\./g, "").replace(",", ".");
+          }
+          var n = parseFloat(s);
+          return isNaN(n) ? null : n;
+        }
+
+        // Parser CSV mínimo com suporte a aspas e vírgulas dentro de aspas.
+        function parseCSV(text){
+          var rows = [], row = [], field = "", inQuotes = false, i, c;
+          text = text.replace(/^\uFEFF/, "");
+          for (i = 0; i < text.length; i++){
+            c = text.charAt(i);
+            if (inQuotes){
+              if (c === '"'){
+                if (text.charAt(i+1) === '"'){ field += '"'; i++; }
+                else inQuotes = false;
+              } else field += c;
+            } else if (c === '"'){
+              inQuotes = true;
+            } else if (c === ","){
+              row.push(field); field = "";
+            } else if (c === "\n" || c === "\r"){
+              if (c === "\r" && text.charAt(i+1) === "\n") i++;
+              row.push(field); field = "";
+              if (row.length > 1 || row[0] !== "") rows.push(row);
+              row = [];
+            } else field += c;
+          }
+          if (field !== "" || row.length){ row.push(field); rows.push(row); }
+          return rows;
+        }
+
+        function rowsFromCSV(text){
+          var table = parseCSV(text);
+          if (!table.length) throw new Error("CSV vazio");
+          var header = table[0].map(function(h){ return String(h).trim().toLowerCase(); });
+          var idx = {
+            tipo: header.indexOf("tipo"), ticker: header.indexOf("ticker"),
+            score: header.indexOf("score"), sinal: header.indexOf("sinal"),
+            gap: header.indexOf("gap"), preco: header.indexOf("preco"),
+            teto: header.indexOf("preco_teto")
+          };
+          if (idx.ticker < 0 || idx.sinal < 0) throw new Error("Colunas inesperadas no CSV");
+          var out = [];
+          for (var r = 1; r < table.length; r++){
+            var line = table[r];
+            var ticker = (line[idx.ticker] || "").trim();
+            if (!ticker) continue;
+            out.push({
+              tipo: (line[idx.tipo] || "").trim(),
+              ticker: ticker,
+              score: parseBR(line[idx.score]),
+              sinal: (line[idx.sinal] || "").trim().toUpperCase(),
+              gap: parseBR(line[idx.gap]),
+              preco: parseBR(line[idx.preco]),
+              preco_teto: parseBR(line[idx.teto])
+            });
+          }
+          if (!out.length) throw new Error("Nenhum ativo no CSV");
+          return out;
+        }
+
+        /* ---------- Cálculo (idêntico à planilha) ---------- */
+
+        function isAcoes(row){
+          var t = (row.tipo || "").toUpperCase();
+          return t.indexOf("A") === 0 && t.indexOf("FII") !== 0; // "AÇÕES"
+        }
+        function classRows(rows, wantAcoes){
+          return rows.filter(function(r){
+            return r.sinal === "BAGATELA" && (wantAcoes ? isAcoes(r) : !isAcoes(r));
+          });
+        }
+        function distribute(classAmount, rows){
+          var weights = rows.map(function(r){
+            var gap = (r.gap === null || r.gap === undefined) ? 0 : r.gap;
+            var score = (r.score === null || r.score === undefined) ? 0 : r.score;
+            return gap * score;
+          });
+          var sum = weights.reduce(function(a,b){ return a+b; }, 0);
+          return rows.map(function(r, i){
+            var share = sum > 0 ? weights[i]/sum : 0;
+            return {
+              ticker: r.ticker, score: r.score, preco: r.preco, preco_teto: r.preco_teto,
+              share: share,
+              value: Math.round(classAmount * share * 100)/100
+            };
+          }).sort(function(a,b){ return b.value - a.value; });
+        }
+
+        /* ---------- Render ---------- */
+
+        function esc(s){
+          return String(s).replace(/[&<>"']/g, function(ch){
+            return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+          });
+        }
+
+        var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+        function renderClass(title, items, classAmount, cls){
+          var html = '<section class="class-block ' + cls + '"><div class="class-head"><div class="c-title">' +
+            "<h2>" + esc(title) + "</h2>" +
+            '<span class="c-meta">' + items.length + (items.length === 1 ? " ativo" : " ativos") + "</span></div>" +
+            '<div class="c-total"><div class="t-value num">' + fmtBRL(classAmount) + "</div></div></div>";
+          if (!items.length){
+            html += '<div class="empty-note">Nenhum ativo com sinal BAGATELA em ' + esc(title.toLowerCase()) +
+              " nos dados atuais da planilha — nada a distribuir nesta classe.</div></section>";
+            return html;
+          }
+          html += '<div class="rows">';
+          items.forEach(function(it){
+            var scoreTxt = (it.score === null || it.score === undefined) ? "—" : String(Math.round(it.score));
+            var upHtml = '<span class="d-value">—</span>';
+            if (it.preco && it.preco_teto && it.preco > 0 && it.preco_teto > it.preco){
+              upHtml = '<span class="d-value"><span class="up">+' + pctFmt.format((it.preco_teto/it.preco - 1)*100) + '%</span></span>';
+            } else if (it.preco && it.preco_teto){
+              upHtml = '<span class="d-value">—</span>';
+            }
+            html += '<div class="asset">' +
+              '<button type="button" class="asset-head" aria-expanded="false">' +
+                '<span class="ticker">' + esc(it.ticker) + "</span>" +
+                '<span class="a-value"><span class="v-amount num">' + fmtBRL(it.value) + "</span>" +
+                '<span class="v-share num">' + pctFmt.format(it.share*100) + "%</span></span>" +
+                CHEV +
+              "</button>" +
+              '<div class="asset-detail" hidden>' +
+                '<div class="detail-grid">' +
+                  '<div class="d-item"><div class="d-label">Score</div><div class="d-value"><span class="score-pill num">' + esc(scoreTxt) + "</span></div></div>" +
+                  '<div class="d-item"><div class="d-label">Participação</div><span class="d-value num">' + pctFmt.format(it.share*100) + '% da classe</span></div>' +
+                  '<div class="d-item"><div class="d-label">Preço atual</div><span class="d-value num">' + fmtPrice(it.preco) + "</span></div>" +
+                  '<div class="d-item"><div class="d-label">Preço-teto</div><span class="d-value num">' + fmtPrice(it.preco_teto) + "</span></div>" +
+                  '<div class="d-item"><div class="d-label">Potencial até o teto</div>' + upHtml + "</div>" +
+                "</div>" +
+                '<div class="bar" aria-hidden="true"><i style="width:' + Math.max(1.5, it.share*100).toFixed(1) + '%"></i></div>' +
+              "</div>" +
+            "</div>";
+          });
+          html += "</div>";
+          var sumRows = items.reduce(function(a,b){ return a + b.value; }, 0);
+          var resid = Math.round((classAmount - sumRows) * 100) / 100;
+          if (Math.abs(resid) >= 0.01){
+            html += '<p class="class-note">As parcelas arredondadas somam ' + fmtBRL(sumRows) +
+              " — diferença de " + fmtBRL(Math.abs(resid)) + " por arredondamento, como na planilha.</p>";
+          }
+          html += "</section>";
+          return html;
+        }
+
+        function render(){
+          var total = isNaN(state.total) ? 0 : Math.max(0, state.total);
+          var pctA = Math.min(100, Math.max(0, state.pctAcoes));
+          var amtA = total * pctA/100;
+          var amtF = total - amtA;
+
+          els.amtAcoes.textContent = fmtBRL(amtA);
+          els.amtFiis.textContent = fmtBRL(amtF);
+          els.splitRange.style.setProperty("--p", pctA + "%");
+          if (els.splitBarA && els.splitBarF){
+            els.splitBarA.style.width = pctA.toFixed(1) + "%";
+            var circ = 314.16, arcA = document.getElementById("ringA"), arcF = document.getElementById("ringF");
+            if (arcA && arcF){
+              var lenA = Math.max(0, circ * pctA / 100 - 4), lenF = Math.max(0, circ * (100 - pctA) / 100 - 4);
+              arcA.setAttribute("stroke-dasharray", lenA.toFixed(1) + " " + circ);
+              arcF.setAttribute("stroke-dasharray", lenF.toFixed(1) + " " + circ);
+              arcF.setAttribute("stroke-dashoffset", (-(circ * pctA / 100)).toFixed(1));
+              document.getElementById("ringPct").textContent = Math.round(pctA) + "%";
+              document.getElementById("lgAcoes").textContent = Math.round(pctA) + "%";
+              document.getElementById("lgFiis").textContent = Math.round(100 - pctA) + "%";
+            }
+            els.splitBarF.style.width = (100 - pctA).toFixed(1) + "%";
+          }
+
+          if (!state.rows) return;
+
+          var acoes = classRows(state.rows, true);
+          var fiis = classRows(state.rows, false);
+          var distA = distribute(amtA, acoes);
+          var distF = distribute(amtF, fiis);
+
+          els.results.innerHTML =
+            renderClass("Ações", distA, amtA, "acoes") +
+            renderClass("FIIs", distF, amtF, "fiis");
+        }
+
+        function setStatus(mode, html){
+          els.statusDot.className = "dot" + (mode === "stale" ? " stale" : mode === "err" ? " err" : "");
+          els.statusText.innerHTML = html;
+        }
+        function showBanner(kind, text){
+          if (!text){ els.banner.className = "banner"; els.banner.textContent = ""; return; }
+          els.banner.className = "banner show " + kind;
+          els.banner.textContent = text;
+        }
+
+        /* Expansão dos detalhes de cada ativo (delegação: a lista é
+           re-renderizada a cada cálculo). */
+        els.results.addEventListener("click", function(ev){
+          var btn = ev.target;
+          while (btn && btn !== els.results && !(btn.classList && btn.classList.contains("asset-head"))){
+            btn = btn.parentNode;
+          }
+          if (!btn || btn === els.results) return;
+          var detail = btn.nextElementSibling;
+          if (!detail) return;
+          var open = btn.getAttribute("aria-expanded") === "true";
+          btn.setAttribute("aria-expanded", open ? "false" : "true");
+          detail.hidden = open;
+        });
+
+        /* Abas de informação */
+        var tabBtns = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+        tabBtns.forEach(function(btn){
+          btn.addEventListener("click", function(){
+            tabBtns.forEach(function(b){
+              var selected = b === btn;
+              b.setAttribute("aria-selected", selected ? "true" : "false");
+              var panel = document.getElementById(b.getAttribute("aria-controls"));
+              if (panel) panel.hidden = !selected;
+            });
+          });
+        });
+
+        /* ---------- Busca ao vivo ---------- */
+
+        function applyData(rows, when, fallback){
+          state.rows = rows;
+          state.fetchedAt = when;
+          state.usingFallback = !!fallback;
+          if (!fallback){
+            try{ localStorage.setItem("aporte-ultimos-dados", JSON.stringify({rows: rows, when: when.toISOString()})); }catch(e){}
+          }
+          if (fallback){
+            setStatus("stale", "Cópia de reserva de <strong>" + fmtWhen(when) + "</strong>");
+          } else {
+            setStatus("", "Atualizado em <strong>" + fmtWhen(when) + "</strong>");
+          }
+          render();
+        }
+
+        // Busca uma fonte com timeout de 12s e cache-busting por timestamp,
+        // para o navegador nunca servir um CSV guardado em cache.
+        function fetchSource(baseUrl){
+          var url = baseUrl + "&_=" + Date.now();
+          var ctrl = ("AbortController" in window) ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 12000) : null;
+          function done(){ if (timer) clearTimeout(timer); }
+          return fetch(url, {cache:"no-store", signal: ctrl ? ctrl.signal : undefined})
+            .then(function(resp){
+              done();
+              if (!resp.ok) throw new Error("HTTP " + resp.status);
+              return resp.text();
+            })
+            .then(function(text){ return rowsFromCSV(text); })
+            .catch(function(err){ done(); throw err; });
+        }
+
+        // Tenta a mesma fonte mais de uma vez, com espera crescente.
+        function withRetry(fn, attempts, waitMs){
+          return fn().catch(function(err){
+            if (attempts <= 1) throw err;
+            return new Promise(function(resolve){ setTimeout(resolve, waitMs); })
+              .then(function(){ return withRetry(fn, attempts - 1, waitMs * 2); });
+          });
+        }
+
+        // Ordem: fonte principal (gviz) -> link publicado -> erro.
+        function fetchLive(){
+          return withRetry(function(){ return fetchSource(CSV_PRIMARY); }, 2, 1200)
+            .catch(function(){
+              return withRetry(function(){ return fetchSource(CSV_PUBLISHED); }, 2, 1200);
+            });
+        }
+
+        function loadData(){
+          if (state.loading) return;
+          state.loading = true;
+          state.lastAttempt = Date.now();
+          els.refreshBtn.disabled = true;
+          els.refreshBtn.classList.add("spinning");
+          fetchLive()
+            .then(function(rows){
+              showBanner("", "");
+              applyData(rows, new Date(), false);
+            })
+            .catch(function(){
+              if (state.rows && !state.usingFallback){
+                showBanner("warn", "Não foi possível atualizar agora. Você está vendo os últimos dados carregados nesta sessão, de " +
+                  fmtWhen(state.fetchedAt) + ". Toque em “Atualizar” para tentar de novo.");
+                setStatus("stale", "Dados de <strong>" + fmtWhen(state.fetchedAt) + "</strong> · busca falhou");
+              } else if (state.rows && state.usingFallback){
+                showBanner("warn", "A busca ao vivo falhou de novo. Você continua vendo a cópia de reserva de " + fmtWhen(FALLBACK_DATE) + ".");
+              } else {
+                applyData(FALLBACK.slice(), FALLBACK_DATE, true);
+                showBanner("warn", "Não foi possível buscar os dados ao vivo da planilha. Mostrando a cópia de reserva de " +
+                  fmtWhen(FALLBACK_DATE) + " — toque em “Atualizar” para tentar de novo.");
+              }
+            })
+            .then(function(){
+              state.loading = false;
+              els.refreshBtn.disabled = false;
+              els.refreshBtn.classList.remove("spinning");
+            });
+        }
+
+        /* App de tela inicial no iPhone costuma ser restaurado da memória
+           sem recarregar a página: sem isto, os dados ficavam congelados
+           desde a primeira abertura. Ao voltar para a página (ou a cada
+           5 min com ela aberta), busca de novo se a última tentativa tem
+           mais de 1 minuto. */
+        function refreshIfStale(){
+          if (document.hidden) return;
+          if (Date.now() - state.lastAttempt > 60 * 1000) loadData();
+        }
+        document.addEventListener("visibilitychange", refreshIfStale);
+        window.addEventListener("pageshow", refreshIfStale);
+        window.addEventListener("focus", refreshIfStale);
+        setInterval(refreshIfStale, 60 * 1000);
+
+        /* ---------- Entradas ---------- */
+
+        function parseTotalInput(){
+          var n = parseBR(els.totalInput.value);
+          state.total = (n === null) ? 0 : n;
+          syncChips();
+          render();
+        }
+        function formatTotalInput(){
+          if (state.total > 0){
+            els.totalInput.value = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:0}).format(state.total);
+          }
+        }
+        function syncChips(){
+          els.chips.forEach(function(chip){
+            var v = parseFloat(chip.getAttribute("data-value"));
+            chip.classList.toggle("active", Math.round(state.total) === v);
+          });
+        }
+        function setTotal(v){
+          state.total = v;
+          els.totalInput.value = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:0}).format(v);
+          syncChips();
+          render();
+        }
+        function setSplit(pctA, source){
+          var p = Math.round(Math.min(100, Math.max(0, isNaN(pctA) ? 0 : pctA)));
+          state.pctAcoes = p;
+          if (source !== "range") els.splitRange.value = p;
+          if (source !== "pctA") els.pctAcoes.value = p;
+          if (source !== "pctF") els.pctFiis.value = 100 - p;
+          render();
+        }
+
+        els.totalInput.addEventListener("input", parseTotalInput);
+        els.totalInput.addEventListener("blur", formatTotalInput);
+        els.chips.forEach(function(chip){
+          chip.addEventListener("click", function(){ setTotal(parseFloat(chip.getAttribute("data-value"))); });
+        });
+        els.splitRange.addEventListener("input", function(){ setSplit(parseFloat(els.splitRange.value), "range"); });
+        els.pctAcoes.addEventListener("input", function(){ setSplit(parseFloat(els.pctAcoes.value), "pctA"); });
+        els.pctFiis.addEventListener("input", function(){ setSplit(100 - parseFloat(els.pctFiis.value), "pctF"); });
+        els.pctAcoes.addEventListener("blur", function(){ setSplit(state.pctAcoes); });
+        els.pctFiis.addEventListener("blur", function(){ setSplit(state.pctAcoes); });
+        els.refreshBtn.addEventListener("click", loadData);
+
+        /* Padrão do último aporte: R$ 3.000, divisão exata de 2/3 · 1/3
+           (R$ 2.000 / R$ 1.000). Os campos mostram 67% / 33% arredondados;
+           mexer no slider ou nos campos passa a usar percentuais inteiros. */
+        state.pctAcoes = 200/3;
+        els.splitRange.value = 67;
+        els.pctAcoes.value = 67;
+        els.pctFiis.value = 33;
+        setTotal(3000);
+        render();
+        try{
+          var salvo = JSON.parse(localStorage.getItem("aporte-ultimos-dados") || "null");
+          if (salvo && salvo.rows && salvo.rows.length){
+            state.rows = salvo.rows;
+            state.fetchedAt = new Date(salvo.when);
+            state.usingFallback = false;
+            setStatus("stale", "Últimos dados salvos de <strong>" + fmtWhen(state.fetchedAt) + "</strong> · atualizando…");
+            render();
+          }
+        }catch(e){}
+        loadData();
+        if ("serviceWorker" in navigator){
+          window.addEventListener("load", function(){
+            navigator.serviceWorker.register("sw.js").catch(function(){});
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
