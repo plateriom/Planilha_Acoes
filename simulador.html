@@ -9,7 +9,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Aporte" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="icone-192.png" />
+    <link rel="apple-touch-icon" href="icone-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <title>Simulador de Aporte</title>
     <style>
       :root{
@@ -623,6 +625,9 @@
           state.rows = rows;
           state.fetchedAt = when;
           state.usingFallback = !!fallback;
+          if (!fallback){
+            try{ localStorage.setItem("aporte-ultimos-dados", JSON.stringify({rows: rows, when: when.toISOString()})); }catch(e){}
+          }
           if (fallback){
             setStatus("stale", "Cópia de reserva de <strong>" + fmtWhen(when) + "</strong>");
           } else {
@@ -765,7 +770,22 @@
         els.pctFiis.value = 33;
         setTotal(3000);
         render();
+        try{
+          var salvo = JSON.parse(localStorage.getItem("aporte-ultimos-dados") || "null");
+          if (salvo && salvo.rows && salvo.rows.length){
+            state.rows = salvo.rows;
+            state.fetchedAt = new Date(salvo.when);
+            state.usingFallback = false;
+            setStatus("stale", "Últimos dados salvos de <strong>" + fmtWhen(state.fetchedAt) + "</strong> · atualizando…");
+            render();
+          }
+        }catch(e){}
         loadData();
+        if ("serviceWorker" in navigator){
+          window.addEventListener("load", function(){
+            navigator.serviceWorker.register("sw.js").catch(function(){});
+          });
+        }
       })();
     </script>
   </body>
