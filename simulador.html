@@ -320,6 +320,23 @@
       .ring-legend .lg-f{background:linear-gradient(135deg,#9cc4ee,#35618f)}
       .ring-legend b{margin-left:auto;color:#fff;font-variant-numeric:tabular-nums}
       @media (prefers-reduced-motion: reduce){.ring .arc-a,.ring .arc-f{transition:none}}
+
+      /* Anel responsivo */
+      .ring-wrap{gap:clamp(12px,4vw,20px);max-width:100%}
+      .ring{width:clamp(82px,27vw,118px);height:auto;aspect-ratio:1/1}
+      .ring svg{display:block}
+      .ring-center b{font-size:clamp(.98rem,4.6vw,1.22rem)}
+      .ring-legend{min-width:0}
+      .ring-legend div{font-size:clamp(.74rem,3.4vw,.82rem);white-space:nowrap}
+      @media (max-width:360px){
+        .panel{padding:18px 15px 16px}
+        .ring-wrap{gap:12px}
+        .ring{width:78px}
+        .split-cell{padding-right:10px}
+        .split-cell + .split-cell{padding-left:10px}
+        .split-cell .sc-value{font-size:.98rem}
+        #totalInput{font-size:1.62rem}
+      }
     </style>
   </head>
   <body>
