@@ -468,6 +468,21 @@
       body.steampunk .gear{animation-duration:32s}
       body.steampunk .gear.g2{animation-duration:20s}
       @media (prefers-reduced-motion: reduce){body.steampunk .puff{display:none}}
+
+      /* Divisão única: só o trilho do controle, sem barra duplicada */
+      .split-bar{display:none !important}
+      body.steampunk input[type="range"]{height:52px}
+      body.steampunk input[type="range"]::-webkit-slider-runnable-track{height:12px;border-radius:99px;border:1px solid #806038;
+        background:repeating-linear-gradient(90deg,rgba(0,0,0,.4) 0 3px,transparent 3px 10px),linear-gradient(90deg,#D6AC62 var(--p),#769B8C var(--p))}
+      body.steampunk input[type="range"]::-webkit-slider-thumb{width:46px;height:46px;margin-top:-18px;border-radius:50%;
+        border:3px solid #D6AC62;
+        background:
+          radial-gradient(circle at 50% 50%,#F5E6C5 0 5px,#806038 6px 9px,transparent 10px),
+          conic-gradient(from 0deg,#A85E3E 0deg 18deg,transparent 18deg 45deg,#A85E3E 45deg 63deg,transparent 63deg 90deg,#A85E3E 90deg 108deg,transparent 108deg 135deg,#A85E3E 135deg 153deg,transparent 153deg 180deg,#A85E3E 180deg 198deg,transparent 198deg 225deg,#A85E3E 225deg 243deg,transparent 243deg 270deg,#A85E3E 270deg 288deg,transparent 288deg 315deg,#A85E3E 315deg 333deg,transparent 333deg 360deg),
+          radial-gradient(circle,#292A22 0 58%,#171917 72%,#D6AC62 73% 100%);
+        box-shadow:0 8px 20px -6px #000,inset 0 1px 0 rgba(245,230,197,.6)}
+      body.steampunk input[type="range"]::-moz-range-thumb{width:42px;height:42px;border-radius:50%;border:3px solid #D6AC62;background:radial-gradient(circle at 50% 50%,#F5E6C5 0 5px,#806038 6px 9px,#292A22 10px)}
+      body.steampunk input[type="range"]:active::-webkit-slider-thumb{transform:scale(.96)}
     </style>
   </head>
   <body>
