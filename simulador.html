@@ -303,6 +303,23 @@
       section.fiis .bar i{background:linear-gradient(90deg,#5b93cf,#9cc4ee)}
       .tabs{border-radius:14px}
       .tab{border-radius:11px}
+
+      .ring-wrap{display:flex;align-items:center;gap:18px;margin-top:18px}
+      .ring{position:relative;width:104px;height:104px;flex:none;filter:drop-shadow(0 14px 24px rgba(0,0,0,.45))}
+      .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+      .ring .track{fill:none;stroke:rgba(255,255,255,.14);stroke-width:11}
+      .ring .arc-a{fill:none;stroke:url(#ringA);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1)}
+      .ring .arc-f{fill:none;stroke:url(#ringF);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .45s cubic-bezier(.22,1,.36,1),stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)}
+      .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+      .ring-center b{font-size:1.18rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+      .ring-center span{font-size:.6rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(238,247,241,.62);margin-top:3px}
+      .ring-legend{flex:1;min-width:0;display:grid;gap:10px}
+      .ring-legend div{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:650;color:rgba(238,247,241,.85)}
+      .ring-legend i{width:10px;height:10px;border-radius:3.5px;flex:none}
+      .ring-legend .lg-a{background:linear-gradient(135deg,#35cf7c,#0a6b3b)}
+      .ring-legend .lg-f{background:linear-gradient(135deg,#9cc4ee,#35618f)}
+      .ring-legend b{margin-left:auto;color:#fff;font-variant-numeric:tabular-nums}
+      @media (prefers-reduced-motion: reduce){.ring .arc-a,.ring .arc-f{transition:none}}
     </style>
   </head>
   <body>
@@ -342,6 +359,19 @@
           <p class="field-label" style="margin:0">Divisão do aporte</p>
           <input type="range" id="splitRange" min="0" max="100" step="1" value="67" aria-label="Percentual em ações" />
           <div class="split-bar" aria-hidden="true"><i class="sb-a" id="splitBarA" style="width:67%"></i><i class="sb-f" id="splitBarF" style="width:33%"></i></div>
+          <div class="ring-wrap" aria-hidden="true">
+            <div class="ring">
+              <svg viewBox="0 0 120 120"><defs><linearGradient id="ringA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#35cf7c"/><stop offset="1" stop-color="#0e8a4d"/></linearGradient><linearGradient id="ringF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9cc4ee"/><stop offset="1" stop-color="#35618f"/></linearGradient></defs>
+              <circle class="track" cx="60" cy="60" r="50"/>
+              <circle class="arc-f" id="ringF" cx="60" cy="60" r="50" stroke-dasharray="0 314.16"/>
+              <circle class="arc-a" id="ringA" cx="60" cy="60" r="50" stroke-dasharray="0 314.16"/></svg>
+              <div class="ring-center"><b id="ringPct">67%</b><span>ações</span></div>
+            </div>
+            <div class="ring-legend">
+              <div><i class="lg-a"></i>Ações<b id="lgAcoes">67%</b></div>
+              <div><i class="lg-f"></i>FIIs<b id="lgFiis">33%</b></div>
+            </div>
+          </div>
           <div class="split-grid">
             <div class="split-cell">
               <div class="sc-label">
@@ -624,6 +654,16 @@
           els.splitRange.style.setProperty("--p", pctA + "%");
           if (els.splitBarA && els.splitBarF){
             els.splitBarA.style.width = pctA.toFixed(1) + "%";
+            var circ = 314.16, arcA = document.getElementById("ringA"), arcF = document.getElementById("ringF");
+            if (arcA && arcF){
+              var lenA = Math.max(0, circ * pctA / 100 - 4), lenF = Math.max(0, circ * (100 - pctA) / 100 - 4);
+              arcA.setAttribute("stroke-dasharray", lenA.toFixed(1) + " " + circ);
+              arcF.setAttribute("stroke-dasharray", lenF.toFixed(1) + " " + circ);
+              arcF.setAttribute("stroke-dashoffset", (-(circ * pctA / 100)).toFixed(1));
+              document.getElementById("ringPct").textContent = Math.round(pctA) + "%";
+              document.getElementById("lgAcoes").textContent = Math.round(pctA) + "%";
+              document.getElementById("lgFiis").textContent = Math.round(100 - pctA) + "%";
+            }
             els.splitBarF.style.width = (100 - pctA).toFixed(1) + "%";
           }
 
